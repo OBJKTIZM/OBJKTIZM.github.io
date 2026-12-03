@@ -73,13 +73,13 @@
     ol.index li:last-child { border-bottom: 1px solid var(--line); }
     ol.index a {
       display: grid; grid-template-columns: 3ch 12ch 1fr auto; gap: 20px; align-items: baseline;
-      padding: 18px 0; text-decoration: none; transition: padding .2s ease, color .2s ease;
+      padding: 18px 0; text-decoration: none;
     }
     ol.index a::before { content: counter(n, decimal-leading-zero); color: var(--dim); font-size: 12px; }
-    ol.index .name { font: 600 19px/1.2 var(--sans); letter-spacing: -0.01em; }
+    ol.index .name { font: 600 19px/1.2 var(--sans); letter-spacing: -0.01em; transition: transform .2s ease, color .2s ease; }
     ol.index .desc { color: var(--dim); }
     ol.index .go { color: var(--dim); font-size: 13px; }
-    ol.index a:hover { padding-left: 10px; }
+    ol.index a:hover .name { transform: translateX(6px); }
     ol.index a:hover .name, ol.index a:hover .go { color: var(--accent); }
     ol.index a:hover .desc { color: var(--ink); }
     ol.index a:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
