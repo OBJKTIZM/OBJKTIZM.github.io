@@ -35,31 +35,34 @@
     a { color: inherit; }
     ::selection { background: var(--accent); color: var(--bg); }
 
-    .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
-
-    header.top {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 22px 0; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+    /* Two columns: the identity panel stays put on the left while the
+       project index scrolls on the right. */
+    .page {
+      display: grid; grid-template-columns: 300px minmax(0, 1fr);
+      column-gap: clamp(48px, 9vw, 160px);
+      max-width: 1240px; margin: 0 auto;
+      padding: 44px clamp(20px, 4vw, 48px) 64px;
     }
-    header.top nav { display: flex; gap: 20px; }
-    header.top a { text-decoration: none; }
-    header.top a:hover { color: var(--ink); }
 
-    .hero {
-      display: grid; grid-template-columns: 1.1fr 1fr; gap: 24px; align-items: center;
-      padding: 7vh 0 9vh; border-bottom: 1px solid var(--line);
-    }
+    .side { position: sticky; top: 44px; align-self: start; }
     h1 {
-      font: 700 clamp(72px, 15vw, 168px)/0.86 var(--sans);
-      letter-spacing: -0.05em; margin: 0 0 28px;
+      font: 700 clamp(64px, 6.4vw, 92px)/0.86 var(--sans);
+      letter-spacing: -0.05em; margin: 0 0 18px;
     }
     h1 .o { color: var(--accent); }
-    .lede { font-size: 17px; max-width: 30ch; margin: 0; }
+    .lede { font-size: 14px; line-height: 1.6; max-width: 30ch; margin: 0; }
     .lede span { color: var(--dim); }
-    .stage { position: relative; aspect-ratio: 1; width: 100%; }
+    .stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 280px; margin-top: 18px; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+    .links {
+      display: flex; gap: 18px; margin-top: 14px;
+      font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+    }
+    .links a { text-decoration: none; }
+    .links a:hover { color: var(--ink); }
+    .fine { margin: 10px 0 0; font-size: 11px; color: var(--dim); opacity: .7; }
 
-    section.work { padding: 56px 0 24px; }
+    .work { padding-top: 4px; min-width: 0; }
     .label {
       font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
       margin: 0 0 18px; display: flex; justify-content: space-between;
@@ -68,7 +71,7 @@
     ol.index li { border-top: 1px solid var(--line); counter-increment: n; }
     ol.index li:last-child { border-bottom: 1px solid var(--line); }
     ol.index a {
-      display: grid; grid-template-columns: 3ch 15ch 1fr auto; gap: 20px; align-items: baseline;
+      display: grid; grid-template-columns: 3ch 12ch 1fr auto; gap: 20px; align-items: baseline;
       padding: 18px 0; text-decoration: none; transition: padding .2s ease, color .2s ease;
     }
     ol.index a::before { content: counter(n, decimal-leading-zero); color: var(--dim); font-size: 12px; }
@@ -80,16 +83,25 @@
     ol.index a:hover .desc { color: var(--ink); }
     ol.index a:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
 
-    footer {
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      padding: 40px 0 48px; font-size: 12px; color: var(--dim);
+    /* Short windows: shrink the shape so the left panel still fits. */
+    @media (max-height: 680px) and (min-width: 861px) {
+      .stage { max-width: 200px; }
     }
-    footer a { text-decoration: none; }
-    footer a:hover { color: var(--ink); }
-
-    @media (max-width: 760px) {
-      .hero { grid-template-columns: 1fr; padding-top: 4vh; }
-      .stage { max-width: 360px; justify-self: center; order: -1; }
+    /* Narrow screens: one column, identity first, then the index. */
+    @media (max-width: 1060px) and (min-width: 861px) {
+      ol.index a { grid-template-columns: 3ch 1fr auto; row-gap: 4px; }
+      ol.index .desc { grid-column: 2; grid-row: 2; }
+      ol.index .go { grid-column: 3; grid-row: 1; }
+    }
+    @media (max-width: 860px) {
+      .page { grid-template-columns: 1fr; padding-top: 32px; }
+      /* Let the panel's pieces join the page grid so the links and
+         copyright can drop below the index like a footer. */
+      .side { display: contents; }
+      .stage { max-width: 260px; }
+      .work { order: 1; margin-top: 32px; }
+      .links, .fine { order: 2; }
+      .links { margin-top: 36px; }
       ol.index a { grid-template-columns: 3ch 1fr; row-gap: 4px; }
       ol.index .desc { grid-column: 2; }
       ol.index .go { display: none; }
@@ -97,27 +109,21 @@
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
-      <span>objk.dev</span>
-      <nav>
-        <a href="#work">Work</a>
-        <a href="https://github.com/OBJKTIZM">GitHub</a>
-        <a href="https://x.com/objktizm">X</a>
-      </nav>
-    </header>
-
-    <section class="hero">
-      <div>
-        <h1><span class="o">Ø</span>BJK</h1>
-        <p class="lede">Interactive simulation tools &amp; interfaces. <span>Small worlds that run in your browser.</span></p>
-      </div>
+  <div class="page">
+    <aside class="side">
+      <h1><span class="o">Ø</span>BJK</h1>
+      <p class="lede">Interactive simulation tools &amp; interfaces. <span>Small worlds that run in your browser.</span></p>
       <div class="stage" aria-hidden="true">
         <canvas id="c"></canvas>
       </div>
-    </section>
+      <nav class="links">
+        <a href="https://github.com/OBJKTIZM">GitHub</a>
+        <a href="https://x.com/objktizm">X</a>
+      </nav>
+      <p class="fine">© <span id="y">2026</span> ØBJK · objk.dev</p>
+    </aside>
 
-    <section class="work" id="work">
+    <main class="work" id="work">
       <p class="label"><span>Index</span><span>2026</span></p>
       <ol class="index">
         <li><a href="/Pixel-Trash/">
@@ -141,12 +147,7 @@
           <span class="desc">Kaleidoscopes whose mirrors build solid shapes, from a cube to a liquid dodecahedron.</span>
           <span class="go">open ↗</span></a></li>
       </ol>
-    </section>
-
-    <footer>
-      <span>© <span id="y">2026</span> ØBJK</span>
-      <span><a href="https://github.com/OBJKTIZM">github.com/OBJKTIZM</a> · <a href="https://x.com/objktizm">@objktizm</a></span>
-    </footer>
+    </main>
   </div>
 
   <script>
