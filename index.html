@@ -76,8 +76,10 @@
     ol.index .desc { color: var(--dim); }
     ol.index .go { color: var(--dim); font-size: 13px; }
     ol.index a:hover { padding-left: 10px; }
-    ol.index a:hover .name, ol.index a:hover .go { color: var(--accent); }
-    ol.index a:hover .desc { color: var(--ink); }
+    ol.index a.lit { padding-left: 10px; }
+    ol.index a:hover .name, ol.index a:hover .go,
+    ol.index a.lit .name, ol.index a.lit .go { color: var(--accent); }
+    ol.index a:hover .desc, ol.index a.lit .desc { color: var(--ink); }
     ol.index a:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
 
     footer {
@@ -152,84 +154,335 @@
   <script>
     document.getElementById('y').textContent = new Date().getFullYear();
 
-    // Wireframe icosahedron: slow spin, drag to turn.
+    // Wireframe solid. Drag (or fling) to turn. Hover a face to light it.
+    // Click to morph to the next regular solid. Orange marks are project
+    // "ports": click one to open that project. Hovering the project list
+    // turns the matching port to face you.
     (() => {
       const canvas = document.getElementById('c');
       const ctx = canvas.getContext('2d');
       const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const t = (1 + Math.sqrt(5)) / 2;
-      const V = [[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
-      const E = [];
-      for (let i = 0; i < V.length; i++)
-        for (let j = i + 1; j < V.length; j++) {
-          const d = Math.hypot(V[i][0]-V[j][0], V[i][1]-V[j][1], V[i][2]-V[j][2]);
-          if (Math.abs(d - 2) < 1e-6) E.push([i, j]);
-        }
+      const BASE_SPIN = reduce ? 0 : 0.0035;
+      const R = 1.9;
+      const phi = (1 + Math.sqrt(5)) / 2, ip = 1 / phi;
+      const ink = a => `rgba(233,230,220,${a})`;
+      const acc = a => `rgba(255,91,31,${a})`;
 
-      let w = 0, h = 0, dpr = 1;
+      // ---- vector helpers ----
+      const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+      const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
+      const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+      const norm = a => { const l = Math.hypot(...a) || 1; return [a[0]/l, a[1]/l, a[2]/l]; };
+      const scale = (a, s) => [a[0]*s, a[1]*s, a[2]*s];
+      // Interpolate between two points on the sphere, staying on its surface.
+      const sphereLerp = (a, b, t) => {
+        const p = [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+        return scale(norm(p), R);
+      };
+
+      // ---- the solids ----
+      // Every sign combination of each nonzero coordinate.
+      const expand = pts => pts.flatMap(p => p.reduce((list, c) =>
+        list.flatMap(l => c === 0 ? [[...l, 0]] : [[...l, c], [...l, -c]]), [[]]));
+      const RAW = [
+        ['icosahedron',  expand([[0, 1, phi], [1, phi, 0], [phi, 0, 1]])],
+        ['dodecahedron', expand([[1, 1, 1], [0, ip, phi], [ip, phi, 0], [phi, 0, ip]])],
+        ['cube',         expand([[1, 1, 1]])],
+        ['octahedron',   expand([[1, 0, 0], [0, 1, 0], [0, 0, 1]])],
+        ['tetrahedron',  [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]]],
+      ];
+
+      const projects = [...document.querySelectorAll('ol.index a')].map(a => ({
+        name: a.querySelector('.name').textContent.trim(), href: a.href, el: a,
+      }));
+
+      function build(name, pts) {
+        const V = pts.map(p => scale(norm(p), R));
+        const faces = [], seen = new Set();
+        // A face is a plane through 3 vertices with every vertex on one side of it.
+        for (let i = 0; i < V.length; i++)
+          for (let j = i + 1; j < V.length; j++)
+            for (let k = j + 1; k < V.length; k++) {
+              let n = cross(sub(V[j], V[i]), sub(V[k], V[i]));
+              if (Math.hypot(...n) < 1e-9) continue;
+              n = norm(n);
+              let d = dot(n, V[i]);
+              if (d < 0) { n = scale(n, -1); d = -d; }
+              if (d < 1e-6) continue;
+              const on = [];
+              let ok = true;
+              for (let m = 0; m < V.length; m++) {
+                const s = dot(n, V[m]) - d;
+                if (s > 1e-6) { ok = false; break; }
+                if (s > -1e-6) on.push(m);
+              }
+              const key = on.join(',');
+              if (!ok || seen.has(key)) continue;
+              seen.add(key);
+              const c = scale(on.reduce((s, m) => [s[0]+V[m][0], s[1]+V[m][1], s[2]+V[m][2]], [0, 0, 0]), 1 / on.length);
+              const u = norm(sub(V[on[0]], c)), w = cross(n, u);
+              on.sort((a, b) => {
+                const pa = sub(V[a], c), pb = sub(V[b], c);
+                return Math.atan2(dot(pa, w), dot(pa, u)) - Math.atan2(dot(pb, w), dot(pb, u));
+              });
+              faces.push({ v: on, n, c });
+            }
+        const edgeSet = new Set(), edges = [];
+        for (const f of faces)
+          f.v.forEach((a, i) => {
+            const b = f.v[(i + 1) % f.v.length];
+            const key = a < b ? a + '-' + b : b + '-' + a;
+            if (!edgeSet.has(key)) { edgeSet.add(key); edges.push([a, b]); }
+          });
+        // Spread one port per project across the faces, as far apart as possible.
+        const port = new Array(faces.length).fill(-1), portFace = [];
+        let pick = 0, best = -Infinity;
+        faces.forEach((f, i) => { const s = dot(f.n, norm([-0.3, -0.5, -1])); if (s > best) { best = s; pick = i; } });
+        for (let p = 0; p < projects.length && p < faces.length; p++) {
+          port[pick] = p; portFace.push(pick);
+          let far = -1, farD = -Infinity;
+          faces.forEach((f, i) => {
+            if (port[i] !== -1) return;
+            const d = Math.min(...portFace.map(q => -dot(f.n, faces[q].n)));
+            if (d > farD) { farD = d; far = i; }
+          });
+          pick = far;
+        }
+        return { name, V, faces, edges, port, portFace, glow: new Float32Array(faces.length) };
+      }
+      const solids = RAW.map(([n, p]) => build(n, p));
+
+      // ---- state ----
+      let cur = 0, morph = null;
+      let ax = -0.35, ay = 0.4, vx = 0, vy = BASE_SPIN;
+      let drag = null, pointer = null, hoverFace = -1, listHover = -1, armed = -1;
+      let w = 0, h = 0, visible = true;
+
       const resize = () => {
-        dpr = Math.min(devicePixelRatio || 1, 2);
+        const dpr = Math.min(devicePixelRatio || 1, 2);
         const r = canvas.getBoundingClientRect();
         w = r.width; h = r.height;
         canvas.width = w * dpr; canvas.height = h * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       };
       new ResizeObserver(resize).observe(canvas);
+      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(canvas);
 
-      let ax = -0.35, ay = 0.4, vx = 0, vy = reduce ? 0 : 0.0035;
-      let drag = null;
-      canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+      // ---- projection ----
+      let rot;
+      const setRot = () => { rot = [Math.cos(ax), Math.sin(ax), Math.cos(ay), Math.sin(ay)]; };
+      const turn = ([x, y, z]) => {
+        const [cx, sx, cy, sy] = rot;
+        const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+        return [x1, y * cx - z1 * sx, y * sx + z1 * cx];
+      };
+      const screen = v => {
+        const [x, y, z] = turn(v), s = Math.min(w, h) * 0.24, p = 5 / (5 + z);
+        return [w / 2 + x * s * p, h / 2 + y * s * p, z];
+      };
+
+      // Rotation (ax, ay) that points normal n straight at the viewer.
+      const facing = n => {
+        const r = Math.hypot(n[0], n[2]);
+        return [Math.atan2(-n[1], r), Math.atan2(n[0], -n[2])];
+      };
+      const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+      function inPoly(x, y, poly) {
+        let inside = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const [xi, yi] = poly[i], [xj, yj] = poly[j];
+          if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+        }
+        return inside;
+      }
+      function hitFace(x, y) {
+        if (morph) return -1;
+        const s = solids[cur], P = s.V.map(screen);
+        let hit = -1, hz = Infinity;
+        s.faces.forEach((f, i) => {
+          if (turn(f.n)[2] >= 0) return; // facing away
+          const z = turn(f.c)[2];
+          if (z < hz && inPoly(x, y, f.v.map(k => P[k]))) { hit = i; hz = z; }
+        });
+        return hit;
+      }
+
+      function startMorph() {
+        if (morph) return;
+        const from = solids[cur], next = (cur + 1) % solids.length, to = solids[next];
+        const nearest = (v, set) => {
+          let bi = 0, bd = -Infinity;
+          set.forEach((u, i) => { const d = dot(v, u); if (d > bd) { bd = d; bi = i; } });
+          return bi;
+        };
+        morph = {
+          from, to, next, t0: performance.now(), dur: reduce ? 1 : 850,
+          mapTo: to.V.map(v => nearest(v, from.V)),
+          mapFrom: from.V.map(v => nearest(v, to.V)),
+        };
+        to.glow.fill(0);
+        hoverFace = -1; armed = -1;
+        if (!reduce) vy += 0.03;
+      }
+
+      function setLit(p) {
+        projects.forEach((q, i) => q.el.classList.toggle('lit', i === p));
+      }
+
+      // ---- input ----
+      const local = e => { const r = canvas.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+      canvas.addEventListener('pointerdown', e => {
+        drag = { x: e.clientX, y: e.clientY, moved: 0, type: e.pointerType };
+        canvas.setPointerCapture(e.pointerId);
+      });
       canvas.addEventListener('pointermove', e => {
+        if (e.pointerType === 'mouse') pointer = local(e);
         if (!drag) return;
         const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-        drag = { x: e.clientX, y: e.clientY };
+        drag.moved += Math.abs(dx) + Math.abs(dy);
+        drag.x = e.clientX; drag.y = e.clientY;
+        if (drag.moved < 5) return;
         vy = dx * 0.006; vx = dy * 0.006;
         ay += vy; ax += vx;
-        if (reduce) draw();
+        hoverFace = -1;
       });
-      const end = () => { drag = null; };
-      canvas.addEventListener('pointerup', end);
-      canvas.addEventListener('pointercancel', end);
-
-      const accent = '#ff5b1f', ink = 'rgba(233,230,220,';
-
-      function draw() {
-        if (!w) return;
-        ctx.clearRect(0, 0, w, h);
-        const s = Math.min(w, h) * 0.24, cx = w / 2, cy = h / 2;
-        const cxr = Math.cos(ax), sxr = Math.sin(ax), cyr = Math.cos(ay), syr = Math.sin(ay);
-        const P = V.map(([x, y, z]) => {
-          const x1 = x * cyr + z * syr, z1 = -x * syr + z * cyr;
-          const y2 = y * cxr - z1 * sxr, z2 = y * sxr + z1 * cxr;
-          const p = 5 / (5 + z2);
-          return [cx + x1 * s * p, cy + y2 * s * p, z2];
-        });
-        for (const [i, j] of E) {
-          const z = (P[i][2] + P[j][2]) / 2;            // -t..t, negative = near
-          const a = 0.18 + 0.72 * (1 - (z + t) / (2 * t));
-          ctx.strokeStyle = ink + a.toFixed(3) + ')';
-          ctx.lineWidth = 1;
-          ctx.beginPath(); ctx.moveTo(P[i][0], P[i][1]); ctx.lineTo(P[j][0], P[j][1]); ctx.stroke();
+      canvas.addEventListener('pointerup', e => {
+        const d = drag; drag = null;
+        if (!d || d.moved >= 5) return;
+        const f = hitFace(...local(e));
+        const p = f >= 0 ? solids[cur].port[f] : -1;
+        if (p >= 0) {
+          // On touch there is no hover, so the first tap shows the label.
+          if (d.type !== 'mouse' && armed !== f) { armed = f; hoverFace = f; return; }
+          location.href = projects[p].href;
+          return;
         }
-        P.forEach(([x, y, z], k) => {
-          const near = z < -0.4;
-          ctx.fillStyle = k === 0 ? accent : (near ? ink + '0.95)' : ink + '0.35)');
-          const r = k === 0 ? 3.5 : 2;
+        startMorph();
+      });
+      canvas.addEventListener('pointercancel', () => { drag = null; });
+      canvas.addEventListener('pointerleave', e => {
+        if (e.pointerType === 'mouse') { pointer = null; hoverFace = -1; }
+      });
+
+      projects.forEach((q, i) => {
+        const on = () => { listHover = i; };
+        const off = () => { if (listHover === i) listHover = -1; };
+        q.el.addEventListener('mouseenter', on);
+        q.el.addEventListener('focus', on);
+        q.el.addEventListener('mouseleave', off);
+        q.el.addEventListener('blur', off);
+      });
+
+      // ---- drawing ----
+      function label(text, x, y) {
+        ctx.font = '11px ui-monospace, "SF Mono", Menlo, monospace';
+        const tw = ctx.measureText(text).width;
+        let lx = x + 12, ly = y - 12;
+        if (lx + tw + 8 > w) lx = x - 12 - tw;
+        ctx.fillStyle = 'rgba(12,12,11,0.85)';
+        ctx.fillRect(lx - 5, ly - 11, tw + 10, 17);
+        ctx.fillStyle = acc(1);
+        ctx.fillText(text, lx, ly + 1);
+      }
+
+      function edgesAt(s, pos, alpha) {
+        for (const [i, j] of s.edges) {
+          const a = pos[i], b = pos[j];
+          const z = (a[2] + b[2]) / 2;                 // -R..R, negative = near
+          ctx.strokeStyle = ink(((0.18 + 0.72 * (1 - (z + R) / (2 * R))) * alpha).toFixed(3));
+          ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        }
+      }
+      function dotsAt(pos, alpha) {
+        for (const [x, y, z] of pos) {
+          ctx.fillStyle = ink(((z < -0.4 ? 0.95 : 0.35) * alpha).toFixed(3));
+          ctx.fillRect(x - 2, y - 2, 4, 4);
+        }
+      }
+
+      function draw(now) {
+        if (!w) return;
+        setRot();
+        ctx.clearRect(0, 0, w, h);
+        ctx.lineWidth = 1;
+
+        if (morph) {
+          const t = Math.min(1, (now - morph.t0) / morph.dur);
+          const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const { from, to } = morph;
+          const fromPos = from.V.map((v, i) => screen(sphereLerp(v, to.V[morph.mapFrom[i]], e)));
+          const toPos = to.V.map((v, i) => screen(sphereLerp(from.V[morph.mapTo[i]], v, e)));
+          edgesAt(from, fromPos, 1 - e);
+          edgesAt(to, toPos, e);
+          dotsAt(toPos, e);
+          if (t >= 1) { cur = morph.next; morph = null; }
+          return;
+        }
+
+        const s = solids[cur], P = s.V.map(screen);
+        const litPort = hoverFace >= 0 ? s.port[hoverFace] : listHover;
+        setLit(hoverFace >= 0 ? s.port[hoverFace] : -1);
+
+        // Faces: ease each one's glow toward its goal, then fill.
+        s.faces.forEach((f, i) => {
+          const goal = i === hoverFace || (s.port[i] >= 0 && s.port[i] === listHover) ? 1 : 0;
+          s.glow[i] += reduce ? goal - s.glow[i] : (goal - s.glow[i]) * 0.18;
+          const g = s.glow[i];
+          if (g < 0.01) return;
+          const front = turn(f.n)[2] < 0;
+          ctx.fillStyle = s.port[i] >= 0 ? acc(g * (front ? 0.28 : 0.1)) : ink(g * (front ? 0.08 : 0.03));
+          ctx.beginPath();
+          f.v.forEach((k, n) => n ? ctx.lineTo(P[k][0], P[k][1]) : ctx.moveTo(P[k][0], P[k][1]));
+          ctx.closePath(); ctx.fill();
+        });
+
+        edgesAt(s, P, 1);
+        dotsAt(P, 1);
+
+        // Ports: an orange mark at the centre of each project face.
+        s.portFace.forEach((fi, p) => {
+          const f = s.faces[fi], [x, y] = screen(f.c), front = turn(f.n)[2] < 0;
+          const r = p === litPort ? 4.5 : 3;
+          ctx.fillStyle = acc(front ? 1 : 0.3);
           ctx.fillRect(x - r, y - r, r * 2, r * 2);
         });
+        if (litPort >= 0) {
+          const f = s.faces[s.portFace[litPort]];
+          if (f && turn(f.n)[2] < 0) { const [x, y] = screen(f.c); label(projects[litPort].name, x, y); }
+        }
       }
 
-      function loop() {
-        if (!drag) {
+      function step(now) {
+        const s = solids[cur];
+        const focus = listHover >= 0 ? listHover : armed >= 0 ? s.port[armed] : -1;
+        const targetFace = !morph && focus >= 0 ? s.faces[s.portFace[focus]] : null;
+        if (targetFace && !drag) {
+          // Turn the hovered project's port to face the viewer.
+          const [tx, ty] = facing(targetFace.n);
+          const k = reduce ? 1 : 0.09;
+          ax += wrap(tx - ax) * k; ay += wrap(ty - ay) * k;
+          vx = 0; vy = 0;
+        } else if (!drag) {
           ay += vy; ax += vx;
-          vy += ((reduce ? 0 : 0.0035) - vy) * 0.02;
+          vy += (BASE_SPIN - vy) * 0.02;
           vx *= 0.96;
         }
-        draw();
-        requestAnimationFrame(loop);
+        if (!drag && pointer && !morph) {
+          setRot();
+          hoverFace = hitFace(...pointer);
+          if (hoverFace !== armed) armed = -1;
+        }
+        if (!morph && !drag) {
+          const f = hoverFace >= 0 ? solids[cur].port[hoverFace] : -1;
+          canvas.style.cursor = f >= 0 ? 'pointer' : 'grab';
+        } else if (drag && drag.moved >= 5) canvas.style.cursor = 'grabbing';
+        if (visible) draw(now);
+        requestAnimationFrame(step);
       }
+      setRot();
       resize();
-      reduce ? draw() : loop();
+      requestAnimationFrame(step);
     })();
   </script>
 </body>
