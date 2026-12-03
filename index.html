@@ -41,10 +41,19 @@
       display: grid; grid-template-columns: 300px minmax(0, 1fr);
       column-gap: clamp(48px, 9vw, 160px);
       max-width: 1240px; margin: 0 auto;
-      padding: 44px clamp(20px, 4vw, 48px) 64px;
+      padding: 0 clamp(20px, 4vw, 48px) 64px;
     }
 
-    .side { position: sticky; top: 44px; align-self: start; }
+    header.top {
+      grid-column: 1 / -1;
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 22px 0 36px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
+    }
+    header.top nav { display: flex; gap: 20px; }
+    header.top a { text-decoration: none; }
+    header.top a:hover { color: var(--ink); }
+
+    .side { position: sticky; top: 32px; align-self: start; }
     h1 {
       font: 700 clamp(64px, 6.4vw, 92px)/0.86 var(--sans);
       letter-spacing: -0.05em; margin: 0 0 18px;
@@ -54,12 +63,6 @@
     .lede span { color: var(--dim); }
     .stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 280px; margin-top: 18px; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-    .links {
-      display: flex; gap: 18px; margin-top: 14px;
-      font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim);
-    }
-    .links a { text-decoration: none; }
-    .links a:hover { color: var(--ink); }
     .fine { margin: 10px 0 0; font-size: 11px; color: var(--dim); opacity: .7; }
 
     .work { padding-top: 4px; min-width: 0; }
@@ -94,14 +97,14 @@
       ol.index .go { grid-column: 3; grid-row: 1; }
     }
     @media (max-width: 860px) {
-      .page { grid-template-columns: 1fr; padding-top: 32px; }
-      /* Let the panel's pieces join the page grid so the links and
-         copyright can drop below the index like a footer. */
+      .page { grid-template-columns: 1fr; }
+      header.top { padding-bottom: 28px; }
+      /* Let the panel's pieces join the page grid so the
+         copyright line can drop below the index like a footer. */
       .side { display: contents; }
       .stage { max-width: 260px; }
       .work { order: 1; margin-top: 32px; }
-      .links, .fine { order: 2; }
-      .links { margin-top: 36px; }
+      .fine { order: 2; margin-top: 36px; }
       ol.index a { grid-template-columns: 3ch 1fr; row-gap: 4px; }
       ol.index .desc { grid-column: 2; }
       ol.index .go { display: none; }
@@ -110,17 +113,21 @@
 </head>
 <body>
   <div class="page">
+    <header class="top">
+      <span>objk.dev</span>
+      <nav>
+        <a href="https://github.com/OBJKTIZM">GitHub</a>
+        <a href="https://x.com/objktizm">X</a>
+      </nav>
+    </header>
+
     <aside class="side">
       <h1><span class="o">Ø</span>BJK</h1>
       <p class="lede">Interactive simulation tools &amp; interfaces. <span>Small worlds that run in your browser.</span></p>
       <div class="stage" aria-hidden="true">
         <canvas id="c"></canvas>
       </div>
-      <nav class="links">
-        <a href="https://github.com/OBJKTIZM">GitHub</a>
-        <a href="https://x.com/objktizm">X</a>
-      </nav>
-      <p class="fine">© <span id="y">2026</span> ØBJK · objk.dev</p>
+      <p class="fine">© <span id="y">2026</span> ØBJK</p>
     </aside>
 
     <main class="work" id="work">
