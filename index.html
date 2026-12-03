@@ -54,11 +54,10 @@
     header.top a:hover { color: var(--ink); }
 
     .side { position: sticky; top: 32px; align-self: start; }
-    h1 {
-      font: 700 clamp(64px, 6.4vw, 92px)/0.86 var(--sans);
-      letter-spacing: -0.05em; margin: 0 0 18px;
-    }
-    h1 .o { color: var(--accent); }
+    /* Logo: inline copy of brand/objk-logo.svg so it takes the page colours. */
+    h1 { margin: 0 0 18px; line-height: 0; }
+    .logo { display: block; width: clamp(170px, 16vw, 230px); height: auto; fill: var(--ink); }
+    .logo .o { fill: var(--accent); }
     .lede { font-size: 14px; line-height: 1.6; max-width: 30ch; margin: 0; }
     .stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 280px; margin-top: 18px; }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -106,8 +105,10 @@
       .side { display: contents; }
       header.top { grid-area: top; padding-bottom: 12px; }
       .stage { grid-area: stage; justify-self: center; max-width: 280px; margin: 0 0 20px; }
-      h1 { grid-area: logo; margin: 0; font-size: 64px; }
-      .lede { grid-area: lede; align-self: end; font-size: 13px; line-height: 1.45; max-width: 22ch; }
+      h1 { grid-area: logo; margin: 0; }
+      .logo { width: 150px; }
+      /* Sit the tagline on the logo's baseline, above the j's descender. */
+      .lede { grid-area: lede; align-self: end; padding-bottom: 20px; font-size: 13px; line-height: 1.45; max-width: 22ch; }
       .work { grid-area: work; margin-top: 40px; }
       .fine { grid-area: fine; margin-top: 36px; }
       ol.index a { grid-template-columns: 3ch 1fr; row-gap: 4px; }
@@ -127,7 +128,15 @@
     </header>
 
     <aside class="side">
-      <h1><span class="o">Ø</span>BJK</h1>
+      <h1>
+        <svg class="logo" viewBox="0 0 397 206" role="img" aria-label="ØBJK" fill-rule="evenodd">
+          <path class="o" d="M13 47.5 L108.5 47.5 L105 134 L90.5 151.5 L18 151.5 L4.5 139 L3 58.5 Z M34.5 74 L74.5 70 L71 123.5 L36 123.5 Z"/>
+          <path d="M121 0 L152 1 L157 61 L213 64 L228 78.5 L227 150 L123.5 152.5 Z M157 94 L205 88.5 L204 119 L158.5 119 Z"/>
+          <path d="M253 6.5 L275 7.5 L275 41 L248 39 Z"/>
+          <path d="M245.5 51.5 L271 51.5 L272 174 L268.5 205 L213.5 205 L213.5 189 L236 187.5 Z"/>
+          <path d="M287 1 L312 0 L317 64 L384.5 41.5 L393.5 62.5 L344.5 86.5 L392 142.5 L368 156 L317 105 L316 151.5 L288 151.5 Z"/>
+        </svg>
+      </h1>
       <p class="lede">Interactive Simulations Interfaces.</p>
       <div class="stage" aria-hidden="true">
         <canvas id="c"></canvas>
