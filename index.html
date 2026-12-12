@@ -6,7 +6,7 @@
   <title>ØBJK — Interactive Simulation Specialist</title>
   <meta name="description" content="ØBJK — Interactive Simulation Specialist.">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#0c0c0b">
+  <meta name="theme-color" content="#111111">
   <link rel="canonical" href="https://objk.dev/">
   <meta property="og:title" content="ØBJK">
   <meta property="og:description" content="Interactive Simulation Specialist.">
@@ -17,10 +17,10 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <style>
     :root {
-      --bg: #0c0c0b;
-      --ink: #e9e6dc;
-      --dim: #8a877e;
-      --line: #2a2926;
+      --bg: #111111;
+      --ink: #e8e8e8;
+      --dim: #888888;
+      --line: #2a2a2a;
       --accent: #ff5b1f;
       --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
       --sans: ui-sans-serif, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -205,7 +205,7 @@
       const BASE_SPIN = reduce ? 0 : 0.0035;
       const R = 1.9;
       const phi = (1 + Math.sqrt(5)) / 2, ip = 1 / phi;
-      const ink = a => `rgba(233,230,220,${a})`;
+      const ink = a => `rgba(232,232,232,${a})`;
 
       // ---- vector helpers ----
       const sub = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
