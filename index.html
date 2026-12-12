@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ØBJK — Interactive Simulations Interfaces</title>
-  <meta name="description" content="ØBJK — Interactive Simulations Interfaces.">
+  <title>ØBJK — Interactive Simulation Specialist</title>
+  <meta name="description" content="ØBJK — Interactive Simulation Specialist.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#0c0c0b">
   <link rel="canonical" href="https://objk.dev/">
   <meta property="og:title" content="ØBJK">
-  <meta property="og:description" content="Interactive Simulations Interfaces.">
+  <meta property="og:description" content="Interactive Simulation Specialist.">
   <meta property="og:url" content="https://objk.dev/">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary">
@@ -37,8 +37,11 @@
 
     /* Two columns: the identity panel stays put on the left while the
        project index scrolls on the right. */
+    /* --w is the identity width: the logo, the tagline and the shape all
+       share it. It follows the window height so the panel always fits. */
+    :root { --w: clamp(240px, 40vh, 300px); }
     .page {
-      display: grid; grid-template-columns: 300px minmax(0, 1fr);
+      display: grid; grid-template-columns: var(--w) minmax(0, 1fr);
       column-gap: clamp(48px, 9vw, 160px);
       max-width: 1240px; margin: 0 auto;
       padding: 0 clamp(20px, 4vw, 48px) 64px;
@@ -53,15 +56,26 @@
     header.top a { text-decoration: none; }
     header.top a:hover { color: var(--ink); }
 
-    .side { position: sticky; top: 32px; align-self: start; }
+    /* The panel runs to the bottom of the window so the copyright line
+       can sit at its foot. */
+    .side {
+      position: sticky; top: 32px; align-self: start;
+      display: flex; flex-direction: column; min-height: calc(100svh - 116px);
+    }
     /* Logo: inline copy of brand/objk-logo.svg so it takes the page colours. */
-    h1 { margin: 0 0 18px; line-height: 0; }
-    .logo { display: block; width: clamp(170px, 16vw, 230px); height: auto; fill: var(--ink); }
+    h1 { margin: 0 0 12px; line-height: 0; }
+    .logo { display: block; width: var(--w); height: auto; fill: var(--ink); }
     .logo .o { fill: var(--accent); }
-    .lede { font-size: 14px; line-height: 1.6; max-width: 30ch; margin: 0; }
-    .stage { position: relative; aspect-ratio: 1; width: 100%; max-width: 280px; margin-top: 18px; }
+    /* One line, sized so its 34 monospace characters span the logo's width. */
+    .lede { font-size: calc(var(--w) / 20.6); line-height: 1.4; white-space: nowrap; margin: 0; }
+    /* The solid is drawn a little inside its canvas, so the canvas is 8%
+       wider than the logo and centred on it: the corners land on its edges. */
+    .stage {
+      position: relative; aspect-ratio: 1; flex: none; order: -1;
+      width: calc(var(--w) * 1.08); margin: 0 calc(var(--w) * -0.04) 14px;
+    }
     canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-    .fine { margin: 10px 0 0; font-size: 11px; color: var(--dim); opacity: .7; }
+    .fine { margin: auto 0 0; padding-top: 12px; font-size: 11px; color: var(--dim); opacity: .7; }
 
     .work { padding-top: 4px; min-width: 0; }
     .label {
@@ -84,10 +98,6 @@
     ol.index a:hover .desc { color: var(--ink); }
     ol.index a:focus-visible { outline: 1px solid var(--accent); outline-offset: 4px; }
 
-    /* Short windows: shrink the shape so the left panel still fits. */
-    @media (max-height: 680px) and (min-width: 861px) {
-      .stage { max-width: 200px; }
-    }
     /* Narrow screens: one column, identity first, then the index. */
     @media (max-width: 1060px) and (min-width: 861px) {
       ol.index a { grid-template-columns: 3ch 1fr auto; row-gap: 4px; }
@@ -95,22 +105,21 @@
       ol.index .go { grid-column: 3; grid-row: 1; }
     }
     @media (max-width: 860px) {
-      /* The panel's pieces join the page grid: shape centred on top,
-         logo with the tagline beside it, then the index, then the
-         copyright line as a footer. */
+      /* The panel's pieces join the page grid as one centred stack:
+         shape, logo, tagline. Then the index, then the copyright line
+         as a footer. */
+      :root { --w: min(260px, 76vw); }
       .page {
-        grid-template-columns: auto minmax(0, 1fr); column-gap: 20px;
-        grid-template-areas: "top top" "stage stage" "logo lede" "work work" "fine fine";
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas: "top" "stage" "logo" "lede" "work" "fine";
       }
       .side { display: contents; }
       header.top { grid-area: top; padding-bottom: 12px; }
-      .stage { grid-area: stage; justify-self: center; max-width: 280px; margin: 0 0 20px; }
-      h1 { grid-area: logo; margin: 0; }
-      .logo { width: 150px; }
-      /* Sit the tagline on the logo's baseline, above the j's descender. */
-      .lede { grid-area: lede; align-self: end; padding-bottom: 20px; font-size: 13px; line-height: 1.45; max-width: 22ch; }
+      .stage { grid-area: stage; justify-self: center; margin: 0 0 16px; }
+      h1 { grid-area: logo; justify-self: center; }
+      .lede { grid-area: lede; justify-self: center; }
       .work { grid-area: work; margin-top: 40px; }
-      .fine { grid-area: fine; margin-top: 36px; }
+      .fine { grid-area: fine; margin-top: 36px; padding-top: 0; }
       ol.index a { grid-template-columns: 3ch 1fr; row-gap: 4px; }
       ol.index .desc { grid-column: 2; }
       ol.index .go { display: none; }
@@ -138,7 +147,7 @@
           <path d="M287 1 L312 0 L317 64 L384.5 41.5 L393.5 62.5 L344.5 86.5 L392 142.5 L368 156 L317 105 L316 151.5 L288 151.5 Z"/>
         </svg>
       </h1>
-      <p class="lede">Interactive Simulations Interfaces.</p>
+      <p class="lede">Interactive Simulation Specialist.</p>
       <div class="stage" aria-hidden="true">
         <canvas id="c"></canvas>
       </div>
